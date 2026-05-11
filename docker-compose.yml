@@ -1,0 +1,93 @@
+services:
+  # Grafana for Professional Dashboard
+  grafana:
+    image: grafana/grafana-oss:latest
+    ports:
+      - "3000:3000"
+    restart: always
+    depends_on:
+      - zabbix-server
+
+  # Database for WordPress
+  db:
+    image: mysql:8.0
+    restart: always
+    environment:
+      MYSQL_DATABASE: organic_db
+      MYSQL_USER: organic_user
+      MYSQL_PASSWORD: password123
+      MYSQL_ROOT_PASSWORD: rootpassword
+    volumes:
+      - db_data:/var/lib/mysql
+
+  # WordPress Website
+  wordpress:
+    depends_on:
+      - db
+    image: wordpress:latest
+    ports:
+      - "8080:80"
+    restart: always
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: organic_user
+      WORDPRESS_DB_PASSWORD: password123
+      WORDPRESS_DB_NAME: organic_db
+    volumes:
+      - wp_data:/var/www/html
+
+  # Zabbix Server with MySQL Database
+  zabbix-server:
+    image: zabbix/zabbix-server-mysql:ubuntu-6.4-latest
+    network_mode: "host"
+    restart: always
+    environment:
+      - DB_SERVER_HOST=127.0.0.1  # <--- ဒါကို 127.0.0.1 ပြောင်းပါ (Server က host mode မို့လို့)
+      - MYSQL_DATABASE=zabbix
+      - MYSQL_USER=zabbix
+      - MYSQL_PASSWORD=zabbix_password
+      - MYSQL_ROOT_PASSWORD=rootpassword
+
+  # Database for Zabbix
+  zabbix-db:
+    image: mysql:8.0
+    network_mode: "host"
+    restart: always
+    environment:
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: zabbix_password
+      MYSQL_ROOT_PASSWORD: rootpassword
+    volumes:
+      - zabbix_db_data:/var/lib/mysql
+
+  # Zabbix Web Interface (Frontend)
+  zabbix-web:
+    image: zabbix/zabbix-web-apache-mysql:ubuntu-6.4-latest
+    ports:
+      - "8082:8080" # Browser ကနေ 80882 နဲ့ဝင်မယ်
+    restart: always
+    environment:
+      ZBX_SERVER_HOST: 10.204.22.99 # <--- မင်းရဲ့ VM IP ကို ထည့်ပါ
+      DB_SERVER_HOST: 10.204.22.99
+      MYSQL_DATABASE: zabbix
+      MYSQL_USER: zabbix
+      MYSQL_PASSWORD: zabbix_password
+      MYSQL_ROOT_PASSWORD: rootpassword
+    depends_on:
+      - zabbix-server
+      
+  # Grafana for Professional Dashboard
+  grafana:
+    image: grafana/grafana-oss:latest
+    ports:
+      - "3000:3000"
+    restart: always
+    depends_on:
+      - zabbix-server
+
+volumes:
+  db_data:
+  wp_data:
+  zabbix_db_data:
+
